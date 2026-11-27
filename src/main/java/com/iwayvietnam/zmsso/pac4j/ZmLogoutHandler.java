@@ -26,10 +26,8 @@ import com.iwayvietnam.zmsso.db.DbSsoSession;
 import com.iwayvietnam.zmsso.util.Log;
 import com.zimbra.common.localconfig.LC;
 import com.zimbra.common.service.ServiceException;
-import com.zimbra.common.util.EmailUtil;
 import com.zimbra.common.util.StringUtil;
 import com.zimbra.common.util.ZimbraCookie;
-import com.zimbra.cs.account.Account;
 import com.zimbra.cs.account.AuthToken;
 import com.zimbra.cs.account.AuthTokenException;
 import com.zimbra.cs.account.Provisioning;
@@ -99,18 +97,7 @@ public final class ZmLogoutHandler extends DefaultLogoutHandler implements Logou
         authCtxt.put(AuthContext.AC_ACCOUNT_NAME_PASSEDIN, accountName);
         authCtxt.put(AuthContext.AC_USER_AGENT, userAgent);
 
-        Account account;
-        final var domain = EmailUtil.getValidDomainPart(accountName);
-        if (StringUtil.isNullOrEmpty(domain)) {
-            final var defaultDomain = Provisioning.getInstance()
-                    .getConfig()
-                    .getDefaultDomainName();
-            account = prov.getAccountByName(accountName + '@' + defaultDomain);
-        }
-        else {
-            account = prov.getAccountByName(accountName);
-        }
-
+        final var account = prov.getAccountByName(accountName);
         prov.ssoAuthAccount(account, AuthContext.Protocol.soap, authCtxt);
         final var authToken = AuthProvider.getAuthToken(account, false);
         setAuthTokenCookie(context, authToken);

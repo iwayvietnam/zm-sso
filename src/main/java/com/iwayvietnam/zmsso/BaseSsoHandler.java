@@ -25,6 +25,8 @@ package com.iwayvietnam.zmsso;
 import com.iwayvietnam.zmsso.pac4j.ConfigBuilder;
 import com.iwayvietnam.zmsso.util.Log;
 import com.zimbra.common.service.ServiceException;
+import com.zimbra.common.util.EmailUtil;
+import com.zimbra.common.util.StringUtil;
 import com.zimbra.cs.account.*;
 import com.zimbra.cs.extension.ExtensionHttpHandler;
 
@@ -95,10 +97,17 @@ public abstract class BaseSsoHandler extends ExtensionHttpHandler {
         manager.getProfile(CommonProfile.class).ifPresent(profile -> {
             request.getSession().setAttribute(SSO_PROFILE_SESSION_ATTR, profile);
             final var logoutHandler = configBuilder.getLogoutHandler();
-            final var accountName = Optional.ofNullable(profile.getUsername()).orElse(profile.getId());
+            var accountName = Optional.ofNullable(profile.getUsername()).orElse(profile.getId());
             final var sessionId = sessionStore.getSessionId(context, true).orElse("");
             final var sessionKey = (String) logoutHandler.getStore().get(sessionId).orElse(sessionId);
             try {
+                final var domain = EmailUtil.getValidDomainPart(accountName);
+                if (StringUtil.isNullOrEmpty(domain)) {
+                    final var defaultDomain = Provisioning.getInstance()
+                            .getConfig()
+                            .getDefaultDomainName();
+                    accountName = accountName + '@' + defaultDomain;
+                }
                 logoutHandler.singleLogin(context, accountName, sessionKey, profile.getClientName());
             } catch (final ServiceException e) {
                 Log.sso.error(e);
